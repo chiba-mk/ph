@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pHの計算</title>
+  <style>
+    :root {
+      --bg-body: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --primary: #4338ca;
+      --primary-hover: #3730a3;
+      --primary-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+    }
+
+    /* ヘッダー */
+    header {
+      background: linear-gradient(135deg, #3730a3 0%, #1e293b 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+      position: relative;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-icon {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 8px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .badge-mastery {
+      background: rgba(16, 185, 129, 0.25);
+      border: 1px solid rgba(110, 231, 183, 0.45);
+      color: #d1fae5;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .badge-queue {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(15, 23, 42, 0.5);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #34d399;
+      transition: width 0.45s ease;
+    }
+
+    /* メインコンテナ */
+    main {
+      flex: 1;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* カード共通 */
+    .card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    .card-active-indigo {
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    }
+
+    .card-active-emerald {
+      border-color: #34d399;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+    }
+
+    .card-active-blue {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+    }
+
+    .card-active-amber {
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+    }
+
+    .step-anim {
+      animation: fadeSlideIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .chem-sub {
+      font-size: 0.75em;
+      vertical-align: sub;
+    }
+
+    .chem-sup {
+      font-size: 0.75em;
+      vertical-align: super;
+    }
+
+    /* スタート画面 */
+    .start-card {
+      text-align: center;
+      padding: 32px 24px;
+    }
+
+    .start-icon-box {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 16px;
+      border-radius: 16px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .start-title {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+
+    .start-desc {
+      color: #475569;
+      font-size: 0.95rem;
+      max-width: 560px;
+      margin: 0 auto 24px;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      text-align: left;
+      margin-bottom: 28px;
+    }
+
+    .feature-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .feature-item-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .feature-item p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+
+    /* ボタン類 */
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 28px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(67, 56, 202, 0.25);
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .btn-sm {
+      padding: 10px 20px;
+      font-size: 0.9rem;
+    }
+
+    /* 問題ヘッダー */
+    .q-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sticky-question-card {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      border-color: #c7d2fe;
+      box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.12);
+    }
+
+    .q-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .q-num-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #c7d2fe;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 8px;
+    }
+
+    .q-review-badge {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .q-text {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    /* ステップ見出し */
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .step-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .step-done-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* サブボックス */
+    .sub-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .sub-box-blue {
+      background: rgba(239, 246, 255, 0.7);
+      border: 1px solid var(--blue-border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .sub-prompt {
+      margin: 0 0 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    /* 2択カードボタン */
+    .choice-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .choice-card-btn {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .choice-rose {
+      border: 2px solid var(--rose-border);
+    }
+
+    .choice-rose:hover {
+      background: var(--rose-soft);
+      border-color: #fb7185;
+    }
+
+    .choice-blue {
+      border: 2px solid var(--blue-border);
+    }
+
+    .choice-blue:hover {
+      background: var(--blue-soft);
+      border-color: #60a5fa;
+    }
+
+    .choice-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .pill-rose {
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #ffe4e6;
+      color: var(--rose);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .pill-blue {
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #dbeafe;
+      color: var(--blue);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .choice-card-desc {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+
+    /* 履歴バー */
+    .history-bar {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .result-highlight-box {
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .result-highlight-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #065f46;
+      margin-bottom: 4px;
+    }
+
+    .result-pill {
+      display: inline-block;
+      background: #ffffff;
+      padding: 2px 10px;
+      border-radius: 8px;
+      border: 1px solid #6ee7b7;
+      font-weight: 700;
+    }
+
+    /* 公式入力エリア */
+    .formula-box {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-weight: 700;
+    }
+
+    .select-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .select-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    select.chem-select {
+      border: 2px solid #a5b4fc;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      background: #f5f7ff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    select.chem-select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* 塩基：水のイオン積＆[OH-]再表示ボックス */
+    .kw-info-card {
+      background: #ffffff;
+      border: 1px solid var(--blue-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .kw-formula-row {
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .oh-reconfirm-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      color: #334155;
+    }
+
+    .oh-value-chip {
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      color: var(--blue);
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    /* 指数選択グリッド */
+    .exp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .exp-choice-btn {
+      background: #ffffff;
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .exp-choice-btn:hover {
+      border-color: #3b82f6;
+      background: var(--blue-soft);
+    }
+
+    /* pHステップ */
+    .h-conc-display {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 14px;
+      font-size: 1rem;
+    }
+
+    .ph-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .ph-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    .ph-btn {
+      background: #ffffff;
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 4px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .ph-btn:hover {
+      border-color: #f59e0b;
+      background: var(--amber-soft);
+    }
+
+    /* エラーフィードバック */
+    .feedback-error {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--rose-soft);
+      border: 1px solid var(--rose-border);
+      color: #881337;
+      font-size: 0.85rem;
+    }
+
+    /* 正解まとめカード */
+    .complete-panel {
+      background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%);
+      border: 2px solid #6ee7b7;
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .complete-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #064e3b;
+      margin-bottom: 12px;
+    }
+
+    .requeue-notice {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mastered-notice {
+      background: #d1fae5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .explanation-box {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: #334155;
+      margin-bottom: 16px;
+    }
+
+    /* 最終結果画面 */
+    .result-summary-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 24px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 16px 28px;
+      border-radius: 16px;
+      margin: 16px 0 24px;
+    }
+
+    .result-list-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header>
+    <div class="header-inner">
+      <div class="header-title-group">
+        <div class="header-icon">
+          <svg width="22" height="22" fill="none" stroke="#6ee7b7" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.172a2 2 0 01-.586 1.414l-4.828 4.828A2 2 0 004 15.828V18a2 2 0 002 2h12a2 2 0 002-2v-2.172a2 2 0 00-.586-1.414l-4.828-4.828A2 2 0 0114 8.172V3" />
+          </svg>
+        </div>
+        <h1 class="header-title">pHの計算</h1>
+      </div>
+
+      <div class="header-badges">
+        <span id="mastery-badge" class="badge-mastery">習得済: 0 / 10</span>
+        <span id="queue-badge" class="badge-queue">残り: 10問</span>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div id="progress-bar" class="progress-fill"></div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main>
+
+    <!-- スタート画面 -->
+    <section id="start-screen" class="card start-card step-anim">
+      <div class="start-icon-box">
+        <svg width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+        </svg>
+      </div>
+      <h2 class="start-title">pHの計算 スモールステップ演習</h2>
+      <p class="start-desc">
+        代表的な酸・塩基の水溶液（全10問）をスモールステップで解いていきます。<br />
+        <strong style="color: var(--primary);">途中で1度でも間違えた問題は、あとで自動的に再出題されます。</strong>全10問をノーミスでクリアしましょう！
+      </p>
+
+      <div class="feature-grid">
+        <div class="feature-item">
+          <div class="feature-item-title" style="color: var(--primary);">STEP 1：[H⁺] や [OH⁻] を求める</div>
+          <p>酸か塩基かを見極め、「モル濃度 × 電離度 × 価数」の公式に数値を当てはめます。</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-title" style="color: var(--emerald);">分岐判断：次の手順を選ぶ</div>
+          <p>「酸なのでこのままpHを求める」か「塩基なので[OH⁻]から[H⁺]を求める」かを選択します。</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-title" style="color: var(--blue);">STEP 2（塩基のみ）：[H⁺] へ変換</div>
+          <p>水のイオン積と求めた [OH⁻] をもとに、[H⁺] の値を導き出します。</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-title" style="color: var(--amber);">STEP 3：自力で pH を答える</div>
+          <p>ヒントや公式なしで、[H⁺] の値から直接 pH を回答します。</p>
+        </div>
+      </div>
+
+      <button onclick="startQuiz()" class="btn-primary">
+        学習をスタートする（全10問）
+      </button>
+    </section>
+
+    <!-- 問題演習エリア -->
+    <section id="quiz-screen" class="hidden">
+
+      <!-- 問題文カード（上部固定） -->
+      <div class="card sticky-question-card">
+        <div class="q-header">
+          <div class="q-badges">
+            <span id="q-number-label" class="q-num-badge">第 1 問</span>
+            <span id="review-badge" class="q-review-badge hidden">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              復習問題（再出題）
+            </span>
+          </div>
+        </div>
+
+        <p id="q-text" class="q-text"></p>
+      </div>
+
+      <!-- スモールステップ積み上げコンテナ -->
+      <div id="steps-container"></div>
+
+    </section>
+
+    <!-- 最終結果画面 -->
+    <section id="result-screen" class="card start-card hidden step-anim">
+      <div style="width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: #d1fae5; color: var(--emerald); display: flex; align-items: center; justify-content: center;">
+        <svg width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <h2 class="start-title">全10問 完全習得おめでとうございます！</h2>
+      <p style="color: #475569; font-size: 0.9rem; margin: 0;">すべての問題をノーミスでクリアしました。</p>
+
+      <div class="result-summary-box">
+        <div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">習得した問題数</div>
+          <div style="font-size: 1.4rem; font-weight: 700; color: var(--emerald);">10 / 10 問</div>
+        </div>
+        <div style="width: 1px; height: 38px; background: var(--border-color);"></div>
+        <div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">初回一発クリア</div>
+          <div id="final-first-try-count" style="font-size: 1.4rem; font-weight: 700; color: var(--primary);">0 / 10 問</div>
+        </div>
+      </div>
+
+      <h3 style="text-align: left; font-size: 0.92rem; color: #334155; margin: 0 0 10px;">学習した10問のまとめ一覧</h3>
+      <div id="result-list" style="text-align: left; margin-bottom: 24px;"></div>
+
+      <div>
+        <button onclick="startQuiz()" class="btn-primary">
+          もう一度最初から挑戦する
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * 全10問の代表的な酸・塩基データ（log不使用・整数pH）
+     */
+    const QUESTIONS = [
+      {
+        id: 1,
+        name: "塩酸",
+        formulaHTML: "HCl",
+        type: "acid",
+        molarity: 0.010,
+        molarityStr: "0.010",
+        alpha: 1.0,
+        alphaStr: "1.0",
+        valence: 1,
+        ionConcDecimal: "0.010",
+        ionExponent: -2,
+        hExponent: -2,
+        ph: 2,
+        hint: "塩酸（HCl）は1価の強酸です。電離度 1.0 なのでほぼすべて電離します。",
+        explanation: "HCl は1価の酸なので [H⁺] = 0.010 × 1.0 × 1 = 0.010 = 1.0×10⁻² mol/L。酸なのでこのまま pH = 2 と求まります。"
+      },
+      {
+        id: 2,
+        name: "水酸化ナトリウム水溶液",
+        formulaHTML: "NaOH",
+        type: "base",
+        molarity: 0.10,
+        molarityStr: "0.10",
+        alpha: 1.0,
+        alphaStr: "1.0",
+        valence: 1,
+        ionConcDecimal: "0.10",
+        ionExponent: -1,
+        hExponent: -13,
+        ph: 13,
+        hint: "水酸化ナトリウム（NaOH）は1価の強塩基です。まず [OH⁻] を求めます。",
+        explanation: "NaOH は1価の塩基なので [OH⁻] = 0.10 × 1.0 × 1 = 1.0×10⁻¹ mol/L。水のイオン積より [H⁺] = 1.0×10⁻¹³ mol/L となり、pH = 13 です。"
+      },
+      {
+        id: 3,
+        name: "硫酸",
+        formulaHTML: "H<span class='chem-sub'>2</span>SO<span class='chem-sub'>4</span>",
+        type: "acid",
+        molarity: 0.0050,
+        molarityStr: "0.0050",
+        alpha: 1.0,
+        alphaStr: "1.0",
+        valence: 2,
+        ionConcDecimal: "0.010",
+        ionExponent: -2,
+        hExponent: -2,
+        ph: 2,
+        hint: "硫酸（H₂SO₄）は1分子から2個の H⁺ を出す「2価の酸」です！価数 2 を掛け忘れないように注意しましょう。",
+        explanation: "H₂SO₄ は2価の酸なので [H⁺] = 0.0050 × 1.0 × 2 = 0.010 = 1.0×10⁻² mol/L。よって pH = 2 です。"
+      },
+      {
+        id: 4,
+        name: "酢酸水溶液",
+        formulaHTML: "CH<span class='chem-sub'>3</span>COOH",
+        type: "acid",
+        molarity: 0.10,
+        molarityStr: "0.10",
+        alpha: 0.010,
+        alphaStr: "0.010",
+        valence: 1,
+        ionConcDecimal: "0.0010",
+        ionExponent: -3,
+        hExponent: -3,
+        ph: 3,
+        hint: "酢酸（CH₃COOH）は1価の弱酸です。電離度 0.010 を掛け算します。",
+        explanation: "CH₃COOH は1価の酸なので [H⁺] = 0.10 × 0.010 × 1 = 0.0010 = 1.0×10⁻³ mol/L。よって pH = 3 です。"
+      },
+      {
+        id: 5,
+        name: "水酸化カルシウム水溶液",
+        formulaHTML: "Ca(OH)<span class='chem-sub'>2</span>",
+        type: "base",
+        molarity: 0.0050,
+        molarityStr: "0.0050",
+        alpha: 1.0,
+        alphaStr: "1.0",
+        valence: 2,
+        ionConcDecimal: "0.010",
+        ionExponent: -2,
+        hExponent: -12,
+        ph: 12,
+        hint: "水酸化カルシウム（Ca(OH)₂）は2個の OH⁻ を持つ「2価の塩基」です。",
+        explanation: "Ca(OH)₂ は2価の塩基なので [OH⁻] = 0.0050 × 1.0 × 2 = 0.010 = 1.0×10⁻² mol/L。[H⁺] = 1.0×10⁻¹² mol/L より pH = 12 です。"
+      },
+      {
+        id: 6,
+        name: "硝酸",
+        formulaHTML: "HNO<span class='chem-sub'>3</span>",
+        type: "acid",
+        molarity: 0.0010,
+        molarityStr: "0.0010",
+        alpha: 1.0,
+        alphaStr: "1.0",
+        valence: 1,
+        ionConcDecimal: "0.0010",
+        ionExponent: -3,
+        hExponent: -3,
+        ph: 3,
+        hint: "硝酸（HNO₃）は1価の強酸です。",
+        explanation: "HNO₃ は1価の酸なので [H⁺] = 0.0010 × 1.0 × 1 = 0.0010 = 1.0×10⁻³ mol/L。よって pH = 3 です。"
+      },
+      {
+        id: 7,
+        name: "アンモニア水",
+        formulaHTML: "NH<span class='chem-sub'>3</span>",
+        type: "base",
+        molarity: 0.050,
+        molarityStr: "0.050",
+        alpha: 0.020,
+        alphaStr: "0.020",
+        valence: 1,
+        ionConcDecimal: "0.0010",
+        ionExponent: -3,
+        hExponent: -11,
+        ph: 11,
+        hint: "アンモニア（NH₃）は1価の弱塩基です。0.050 × 0.020 = 0.0010 になります。",
+        explanation: "NH₃ は1価の塩基なので [OH⁻] = 0.050 × 0.020 × 1 = 0.0010 = 1.0×10⁻³ mol/L。[H⁺] = 1.0×10⁻¹¹ mol/L より pH = 11 です。"
+      },
+      {
+        id: 8,
+        name: "硫酸",
+        formulaHTML: "H<span class='chem-sub'>2</span>SO<span class='chem-sub'>4</span>",
+        type: "acid",
+        molarity: 0.050,
+        molarityStr: "0.050",
+        alpha: 1.0,
+        alphaStr: "1.0",
+        valence: 2,
+        ionConcDecimal: "0.10",
+        ionExponent: -1,
+        hExponent: -1,
+        ph: 1,
+        hint: "硫酸（H₂SO₄）は2価の強酸です。0.050 × 1.0 × 2 を計算しましょう。",
+        explanation: "H₂SO₄ は2価の酸なので [H⁺] = 0.050 × 1.0 × 2 = 0.10 = 1.0×10⁻¹ mol/L。よって pH = 1 です。"
+      },
+      {
+        id: 9,
+        name: "水酸化バリウム水溶液",
+        formulaHTML: "Ba(OH)<span class='chem-sub'>2</span>",
+        type: "base",
+        molarity: 0.00050,
+        molarityStr: "0.00050",
+        alpha: 1.0,
+        alphaStr: "1.0",
+        valence: 2,
+        ionConcDecimal: "0.0010",
+        ionExponent: -3,
+        hExponent: -11,
+        ph: 11,
+        hint: "水酸化バリウム（Ba(OH)₂）は2価の強塩基です。0.00050 × 2 = 0.0010 になります。",
+        explanation: "Ba(OH)₂ は2価の塩基なので [OH⁻] = 0.00050 × 1.0 × 2 = 0.0010 = 1.0×10⁻³ mol/L。[H⁺] = 1.0×10⁻¹¹ mol/L より pH = 11 です。"
+      },
+      {
+        id: 10,
+        name: "水酸化カリウム水溶液",
+        formulaHTML: "KOH",
+        type: "base",
+        molarity: 0.00010,
+        molarityStr: "0.00010",
+        alpha: 1.0,
+        alphaStr: "1.0",
+        valence: 1,
+        ionConcDecimal: "0.00010",
+        ionExponent: -4,
+        hExponent: -10,
+        ph: 10,
+        hint: "水酸化カリウム（KOH）は1価の強塩基です。0.00010 = 1.0×10⁻⁴ です。",
+        explanation: "KOH は1価の塩基なので [OH⁻] = 0.00010 × 1.0 × 1 = 1.0×10⁻⁴ mol/L。[H⁺] = 1.0×10⁻¹⁰ mol/L より pH = 10 です。"
+      }
+    ];
+
+    // 状態変数
+    let queue = [];
+    let currentQueueItem = null;
+    let masteredSet = new Set();
+    let everMissedSet = new Set();
+    let hadMistakeInCurrent = false;
+    let attemptCounter = 0;
+
+    // ステージ: '1a' -> '1b' -> 'route' -> ('2' 塩基のみ) -> '3' -> 'done'
+    let currentStage = '1a';
+
+    let selectedMolarity = "";
+    let selectedAlpha = "";
+    let selectedValence = "";
+
+    // DOM参照
+    const startScreen = document.getElementById("start-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const masteryBadge = document.getElementById("mastery-badge");
+    const queueBadge = document.getElementById("queue-badge");
+    const progressBar = document.getElementById("progress-bar");
+    const qNumberLabel = document.getElementById("q-number-label");
+    const reviewBadge = document.getElementById("review-badge");
+    const qText = document.getElementById("q-text");
+    const stepsContainer = document.getElementById("steps-container");
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function startQuiz() {
+      const initialItems = QUESTIONS.map((_, idx) => ({ questionIndex: idx, isReview: false }));
+      queue = shuffleArray(initialItems);
+      masteredSet = new Set();
+      everMissedSet = new Set();
+      attemptCounter = 0;
+
+      startScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+
+      updateHeaderStatus();
+      loadNextFromQueue();
+    }
+
+    function updateHeaderStatus() {
+      const total = QUESTIONS.length;
+      const masteredCount = masteredSet.size;
+      masteryBadge.textContent = `習得済: ${masteredCount} / ${total}`;
+      queueBadge.textContent = `残り: ${queue.length}問`;
+      progressBar.style.width = `${(masteredCount / total) * 100}%`;
+    }
+
+    function loadNextFromQueue() {
+      if (queue.length === 0) {
+        showResults();
+        return;
+      }
+
+      currentQueueItem = queue.shift();
+      attemptCounter += 1;
+      updateHeaderStatus();
+
+      hadMistakeInCurrent = false;
+      currentStage = '1a';
+      selectedMolarity = "";
+      selectedAlpha = "";
+      selectedValence = "";
+
+      const q = QUESTIONS[currentQueueItem.questionIndex];
+
+      qNumberLabel.textContent = `第 ${attemptCounter} 問`;
+      if (currentQueueItem.isReview) {
+        reviewBadge.classList.remove("hidden");
+      } else {
+        reviewBadge.classList.add("hidden");
+      }
+
+      qText.innerHTML = `${q.molarityStr} mol/L の${q.name}（${q.formulaHTML}，電離度 ${q.alphaStr}）の pH を求めよ。<span style="font-size: 0.85rem; font-weight: 400; color: var(--text-muted);">（25℃）</span>`;
+
+      renderSteps();
+    }
+
+    function registerMistake(qId) {
+      hadMistakeInCurrent = true;
+      everMissedSet.add(qId);
+    }
+
+    function renderSteps() {
+      const q = QUESTIONS[currentQueueItem.questionIndex];
+      const isAcid = q.type === "acid";
+      const ionLabel = isAcid ? "[H<span class='chem-sup'>+</span>]" : "[OH<span class='chem-sup'>-</span>]";
+      const typeLabel = isAcid ? "酸" : "塩基";
+      const pillClass = isAcid ? "pill-rose" : "pill-blue";
+      const accentColor = isAcid ? "var(--rose)" : "var(--blue)";
+
+      let html = "";
+
+      // ==========================================
+      // STEP 1: [H+] や [OH-] を求める
+      // ==========================================
+      const isStep1Active = (currentStage === '1a' || currentStage === '1b');
+      html += `
+        <div class="card ${isStep1Active ? 'card-active-indigo' : ''} step-anim">
+          <div class="step-header">
+            <div class="step-title-wrap">
+              <span class="step-circle" style="background: var(--primary);">1</span>
+              <h3 class="step-title">ステップ①：[H<span class="chem-sup">+</span>] や [OH<span class="chem-sup">-</span>] を求める</h3>
+            </div>
+            ${!isStep1Active ? `<span class="step-done-badge">✓ 完了</span>` : ''}
+          </div>
+      `;
+
+      // サブステップ 1-A
+      if (currentStage === '1a') {
+        html += `
+          <div class="sub-box">
+            <p class="sub-prompt">
+              問題文の情報をもとに、溶質「${q.name}（${q.formulaHTML}）」が酸と塩基のどちらであるかを判断し、最初に求めるイオン濃度を選んでください。
+            </p>
+            <div class="choice-grid-2">
+              <button onclick="checkStep1A('acid')" class="choice-card-btn choice-rose">
+                <div class="choice-card-top">
+                  <strong style="color: var(--rose); font-size: 0.98rem;">酸である</strong>
+                  <span class="pill-rose">H<span class="chem-sup">+</span> を生じる</span>
+                </div>
+                <p class="choice-card-desc">したがって、<strong>[H<span class="chem-sup">+</span>]</strong> を求める</p>
+              </button>
+
+              <button onclick="checkStep1A('base')" class="choice-card-btn choice-blue">
+                <div class="choice-card-top">
+                  <strong style="color: var(--blue); font-size: 0.98rem;">塩基である</strong>
+                  <span class="pill-blue">OH<span class="chem-sup">-</span> を生じる</span>
+                </div>
+                <p class="choice-card-desc">したがって、<strong>[OH<span class="chem-sup">-</span>]</strong> を求める</p>
+              </button>
+            </div>
+            <div id="feedback-1a" class="feedback-error hidden"></div>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="history-bar">
+            <span style="color: var(--emerald); font-weight: 700;">✓ 判定：</span>
+            <span>${q.name}は</span>
+            <span class="${pillClass}">${typeLabel}</span>
+            <span>なので、<strong>${ionLabel}</strong> を求めます。</span>
+          </div>
+        `;
+      }
+
+      // サブステップ 1-B
+      if (currentStage === '1b') {
+        const molarityOptions = ["0.10", "0.050", "0.010", "0.0050", "0.0010", "0.00050", "0.00010"];
+        const alphaOptions = ["1.0", "0.10", "0.020", "0.010"];
+        const valenceOptions = ["1", "2", "3"];
+
+        html += `
+          <div class="sub-box step-anim">
+            <p class="sub-prompt">次の公式に当てはまる数値をそれぞれ選択してください。</p>
+            <div class="formula-box">
+              <span style="color: ${accentColor};">${ionLabel} ＝</span>
+              <div class="select-group">
+                <span class="select-label">モル濃度 (mol/L)</span>
+                <select id="sel-molarity" class="chem-select">
+                  <option value="">選択</option>
+                  ${molarityOptions.map(v => `<option value="${v}" ${selectedMolarity === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </div>
+              <span style="color: #94a3b8; margin-top: 16px;">×</span>
+              <div class="select-group">
+                <span class="select-label">電離度</span>
+                <select id="sel-alpha" class="chem-select">
+                  <option value="">選択</option>
+                  ${alphaOptions.map(v => `<option value="${v}" ${selectedAlpha === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </div>
+              <span style="color: #94a3b8; margin-top: 16px;">×</span>
+              <div class="select-group">
+                <span class="select-label">価数</span>
+                <select id="sel-valence" class="chem-select">
+                  <option value="">選択</option>
+                  ${valenceOptions.map(v => `<option value="${v}" ${selectedValence === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <button onclick="checkStep1B()" class="btn-primary btn-sm">決定して計算する</button>
+            </div>
+            <div id="feedback-1b" class="feedback-error hidden"></div>
+          </div>
+        `;
+      } else if (currentStage !== '1a') {
+        html += `
+          <div class="result-highlight-box step-anim">
+            <div class="result-highlight-label">✓ 公式の計算結果（自動計算）</div>
+            <div style="font-size: 0.95rem;">
+              ${ionLabel} ＝ ${q.molarityStr} × ${q.alphaStr} × ${q.valence}
+              ＝ <strong>${q.ionConcDecimal} mol/L</strong>
+              ＝ <span class="result-pill" style="color: ${accentColor};">1.0 × 10<span class="chem-sup">${q.ionExponent}</span> mol/L</span>
+            </div>
+          </div>
+        `;
+      }
+
+      html += `</div>`; // STEP 1 終了
+
+      // ==========================================
+      // ROUTING STEP: ステップ①終了後の手順選択
+      // ==========================================
+      if (currentStage !== '1a' && currentStage !== '1b') {
+        const isRouteActive = (currentStage === 'route');
+        html += `
+          <div class="card ${isRouteActive ? 'card-active-emerald' : ''} step-anim">
+            <div class="step-header">
+              <div class="step-title-wrap">
+                <span class="step-circle" style="background: var(--emerald);">?</span>
+                <h3 class="step-title">次の手順の選択</h3>
+              </div>
+              ${!isRouteActive ? `<span class="step-done-badge">✓ 完了</span>` : ''}
+            </div>
+        `;
+
+        if (isRouteActive) {
+          html += `
+            <div class="sub-box">
+              <p class="sub-prompt">ステップ①の計算が終わりました。次はどちらの手順に進みますか？</p>
+              <div class="choice-grid-2">
+                <button onclick="checkRoute('acid')" class="choice-card-btn choice-rose">
+                  <div style="font-weight: 700; color: var(--rose); font-size: 0.95rem; margin-bottom: 4px;">
+                    酸なのでこのままpHを求める
+                  </div>
+                  <p class="choice-card-desc">すでに [H<span class="chem-sup">+</span>] が求まっているため、直接 pH を求める</p>
+                </button>
+
+                <button onclick="checkRoute('base')" class="choice-card-btn choice-blue">
+                  <div style="font-weight: 700; color: var(--blue); font-size: 0.95rem; margin-bottom: 4px;">
+                    塩基なので [OH<span class="chem-sup">-</span>] から [H<span class="chem-sup">+</span>] を求める
+                  </div>
+                  <p class="choice-card-desc">水のイオン積を使って [OH<span class="chem-sup">-</span>] を [H<span class="chem-sup">+</span>] に変換する</p>
+                </button>
+              </div>
+              <div id="feedback-route" class="feedback-error hidden"></div>
+            </div>
+          `;
+        } else {
+          const selectedRouteText = isAcid
+            ? "酸なのでこのままpHを求める"
+            : "塩基なので [OH<span class='chem-sup'>-</span>] から [H<span class='chem-sup'>+</span>] を求める";
+          html += `
+            <div class="history-bar" style="margin-bottom: 0;">
+              <span style="color: var(--emerald); font-weight: 700;">✓ 選択した手順：</span>
+              <strong>${selectedRouteText}</strong>
+            </div>
+          `;
+        }
+
+        html += `</div>`;
+      }
+
+      // ==========================================
+      // STEP 2: 塩基の場合のみ [OH-] -> [H+] 変換
+      // （水のイオン積枠 + ここまでで求めた [OH-] の再表示、途中式は削除）
+      // ==========================================
+      if (!isAcid && (currentStage === '2' || currentStage === '3' || currentStage === 'done')) {
+        const expChoices = [-14, -13, -12, -11, -10, -9];
+        html += `
+          <div class="card ${currentStage === '2' ? 'card-active-blue' : ''} step-anim">
+            <div class="step-header">
+              <div class="step-title-wrap">
+                <span class="step-circle" style="background: var(--blue);">2</span>
+                <h3 class="step-title">ステップ②：[OH<span class="chem-sup">-</span>] から [H<span class="chem-sup">+</span>] を求める</h3>
+              </div>
+              ${currentStage !== '2' ? `<span class="step-done-badge">✓ 完了</span>` : ''}
+            </div>
+        `;
+
+        if (currentStage === '2') {
+          html += `
+            <div class="sub-box-blue">
+              <div class="kw-info-card">
+                <div class="kw-formula-row">
+                  水のイオン積（25℃）： [H<span class="chem-sup">+</span>][OH<span class="chem-sup">-</span>] ＝ 1.0 × 10<span class="chem-sup">-14</span> (mol/L)<span class="chem-sup">2</span>
+                </div>
+                <div class="oh-reconfirm-row">
+                  <span>ここまでで求めた値：</span>
+                  <span class="oh-value-chip">[OH<span class="chem-sup">-</span>] ＝ 1.0 × 10<span class="chem-sup">${q.ionExponent}</span> mol/L</span>
+                </div>
+              </div>
+
+              <p class="sub-prompt">[H<span class="chem-sup">+</span>] の値を選んでください：</p>
+              <div class="exp-grid">
+                ${expChoices.map(exp => `
+                  <button onclick="checkStep2(${exp})" class="exp-choice-btn">
+                    [H<span class="chem-sup">+</span>] ＝ 1.0 × 10<span class="chem-sup">${exp}</span> mol/L
+                  </button>
+                `).join('')}
+              </div>
+              <div id="feedback-2" class="feedback-error hidden"></div>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="result-highlight-box">
+              <div class="result-highlight-label">✓ 水のイオン積による変換結果</div>
+              <div style="font-size: 0.95rem;">
+                [OH<span class="chem-sup">-</span>] ＝ 1.0 × 10<span class="chem-sup">${q.ionExponent}</span> mol/L より、
+                <span class="result-pill" style="color: var(--rose);">[H<span class="chem-sup">+</span>] ＝ 1.0 × 10<span class="chem-sup">${q.hExponent}</span> mol/L</span>
+              </div>
+            </div>
+          `;
+        }
+
+        html += `</div>`;
+      }
+
+      // ==========================================
+      // STEP 3: [H+] から pH を求める（ヒント・公式なし）
+      // ==========================================
+      if (currentStage === '3' || currentStage === 'done') {
+        const stepNum = isAcid ? 2 : 3;
+        const stepTitleNum = isAcid ? "②" : "③";
+        const phChoices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+
+        html += `
+          <div class="card ${currentStage === '3' ? 'card-active-amber' : ''} step-anim">
+            <div class="step-header">
+              <div class="step-title-wrap">
+                <span class="step-circle" style="background: #d97706;">${stepNum}</span>
+                <h3 class="step-title">ステップ${stepTitleNum}：[H<span class="chem-sup">+</span>] から pH を求める</h3>
+              </div>
+              ${currentStage === 'done' ? `<span class="step-done-badge">✓ 正解！</span>` : ''}
+            </div>
+        `;
+
+        if (currentStage === '3') {
+          html += `
+            <div class="sub-box">
+              <div class="h-conc-display">
+                <span style="color: #475569; font-size: 0.9rem;">水素イオン濃度：</span>
+                <strong style="color: var(--rose); font-size: 1.1rem; margin-left: 4px;">[H<span class="chem-sup">+</span>] ＝ 1.0 × 10<span class="chem-sup">${q.hExponent}</span> mol/L</strong>
+              </div>
+
+              <p class="sub-prompt">この水溶液の pH を選択してください：</p>
+              <div class="ph-grid">
+                ${phChoices.map(val => `
+                  <button onclick="checkStep3(${val})" class="ph-btn">${val}</button>
+                `).join('')}
+              </div>
+              <div id="feedback-3" class="feedback-error hidden"></div>
+            </div>
+          `;
+        } else {
+          const willRequeue = hadMistakeInCurrent;
+          html += `
+            <div class="complete-panel step-anim">
+              <div class="complete-header">
+                <span style="width: 28px; height: 28px; border-radius: 50%; background: var(--emerald); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem;">✓</span>
+                <span>正解！ 答えは <span style="font-size: 1.3rem; text-decoration: underline; text-decoration-color: #10b981; margin: 0 4px;">pH = ${q.ph}</span> です</span>
+              </div>
+
+              ${willRequeue ? `
+                <div class="requeue-notice">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" style="flex-shrink: 0;">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  <span>途中で間違いがあったため、この問題はあとでもう一度出題されます！</span>
+                </div>
+              ` : `
+                <div class="mastered-notice">
+                  ★ ノーミスでクリアしました！この問題は「習得済」になります。
+                </div>
+              `}
+
+              <div class="explanation-box">
+                <strong>【解説まとめ】</strong><br />
+                ${q.explanation}
+              </div>
+
+              <div style="text-align: right;">
+                <button onclick="finishCurrentQuestion()" class="btn-primary btn-sm">
+                  ${queue.length === 0 ? '結果一覧を見る →' : '次の問題へ進む →'}
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        html += `</div>`;
+      }
+
+      stepsContainer.innerHTML = html;
+    }
+
+    function checkStep1A(choice) {
+      const q = QUESTIONS[currentQueueItem.questionIndex];
+      if (choice === q.type) {
+        currentStage = '1b';
+        renderSteps();
+      } else {
+        registerMistake(q.id);
+        const fb = document.getElementById("feedback-1a");
+        fb.classList.remove("hidden");
+        if (q.type === "acid") {
+          fb.innerHTML = `おしい！<strong>${q.name}（${q.formulaHTML}）</strong>は水溶液中で H<span class="chem-sup">+</span> を出す<strong>「酸」</strong>です。もう一度選んでみましょう。`;
+        } else {
+          fb.innerHTML = `おしい！<strong>${q.name}（${q.formulaHTML}）</strong>は水溶液中で OH<span class="chem-sup">-</span> を生じる<strong>「塩基」</strong>です。もう一度選んでみましょう。`;
+        }
+      }
+    }
+
+    function checkStep1B() {
+      const q = QUESTIONS[currentQueueItem.questionIndex];
+      selectedMolarity = document.getElementById("sel-molarity").value;
+      selectedAlpha = document.getElementById("sel-alpha").value;
+      selectedValence = document.getElementById("sel-valence").value;
+
+      const fb = document.getElementById("feedback-1b");
+
+      if (!selectedMolarity || !selectedAlpha || !selectedValence) {
+        fb.classList.remove("hidden");
+        fb.textContent = "モル濃度・電離度・価数の3つすべてを選択してください。";
+        return;
+      }
+
+      const isMolarityOk = parseFloat(selectedMolarity) === q.molarity;
+      const isAlphaOk = parseFloat(selectedAlpha) === q.alpha;
+      const isValenceOk = parseInt(selectedValence, 10) === q.valence;
+
+      if (isMolarityOk && isAlphaOk && isValenceOk) {
+        currentStage = 'route';
+        renderSteps();
+      } else {
+        registerMistake(q.id);
+        fb.classList.remove("hidden");
+        let errors = [];
+        if (!isMolarityOk) errors.push(`「モル濃度」は問題文の <strong>${q.molarityStr}</strong> mol/L を選びましょう`);
+        if (!isAlphaOk) errors.push(`「電離度」は問題文の <strong>${q.alphaStr}</strong> を選びましょう`);
+        if (!isValenceOk) errors.push(`「価数」が違います（${q.name}の化学式 ${q.formulaHTML} に含まれる H や OH の数を確認しましょう）`);
+        fb.innerHTML = `もう一度確認しましょう：<ul style="margin: 6px 0 0; padding-left: 18px;">${errors.map(e => `<li>${e}</li>`).join('')}</ul>`;
+      }
+    }
+
+    function checkRoute(choice) {
+      const q = QUESTIONS[currentQueueItem.questionIndex];
+      if (choice === q.type) {
+        currentStage = q.type === "acid" ? '3' : '2';
+        renderSteps();
+      } else {
+        registerMistake(q.id);
+        const fb = document.getElementById("feedback-route");
+        fb.classList.remove("hidden");
+        if (q.type === "acid") {
+          fb.innerHTML = `おしい！いま求めたのは <strong>[H<span class="chem-sup">+</span>]</strong> です。酸の場合はすでに [H<span class="chem-sup">+</span>] がわかっているので、このまま pH を求めます。`;
+        } else {
+          fb.innerHTML = `おしい！いま求めたのは <strong>[OH<span class="chem-sup">-</span>]</strong> です。pH を求めるには [H<span class="chem-sup">+</span>] が必要なので、塩基の場合は [OH<span class="chem-sup">-</span>] から [H<span class="chem-sup">+</span>] を求めます。`;
+        }
+      }
+    }
+
+    function checkStep2(selectedExp) {
+      const q = QUESTIONS[currentQueueItem.questionIndex];
+      if (selectedExp === q.hExponent) {
+        currentStage = '3';
+        renderSteps();
+      } else {
+        registerMistake(q.id);
+        const fb = document.getElementById("feedback-2");
+        fb.classList.remove("hidden");
+        fb.innerHTML = `計算を見直してみましょう。[H<span class="chem-sup">+</span>][OH<span class="chem-sup">-</span>] ＝ 1.0 × 10<span class="chem-sup">-14</span> と [OH<span class="chem-sup">-</span>] ＝ 1.0 × 10<span class="chem-sup">${q.ionExponent}</span> から [H<span class="chem-sup">+</span>] を求めます。`;
+      }
+    }
+
+    function checkStep3(selectedVal) {
+      const q = QUESTIONS[currentQueueItem.questionIndex];
+      if (selectedVal === q.ph) {
+        currentStage = 'done';
+        if (hadMistakeInCurrent) {
+          // 残りの未出題問題と合わせてランダムな位置に再挿入する
+          const randomIndex = Math.floor(Math.random() * (queue.length + 1));
+          queue.splice(randomIndex, 0, {
+            questionIndex: currentQueueItem.questionIndex,
+            isReview: true
+          });
+        } else {
+          masteredSet.add(q.id);
+        }
+        updateHeaderStatus();
+        renderSteps();
+      } else {
+        registerMistake(q.id);
+        const fb = document.getElementById("feedback-3");
+        fb.classList.remove("hidden");
+        fb.textContent = "不正解です。もう一度考えて選んでみましょう。";
+      }
+    }
+
+    function finishCurrentQuestion() {
+      loadNextFromQueue();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showResults() {
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+
+      const firstTryPerfectCount = QUESTIONS.length - everMissedSet.size;
+      document.getElementById("final-first-try-count").textContent = `${firstTryPerfectCount} / ${QUESTIONS.length} 問`;
+
+      const listEl = document.getElementById("result-list");
+      listEl.innerHTML = QUESTIONS.map((q) => {
+        const badge = q.type === "acid"
+          ? `<span class="pill-rose">酸</span>`
+          : `<span class="pill-blue">塩基</span>`;
+        const isFirstTry = !everMissedSet.has(q.id);
+        const status = isFirstTry
+          ? `<span style="font-size: 0.75rem; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 3px 10px; border-radius: 999px;">★ 初回クリア</span>`
+          : `<span style="font-size: 0.75rem; font-weight: 700; color: var(--emerald); background: var(--emerald-soft); padding: 3px 10px; border-radius: 999px;">✓ 復習で習得</span>`;
+
+        return `
+          <div class="result-list-item">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); min-width: 32px;">問${q.id}</span>
+              ${badge}
+              <strong>${q.molarityStr} mol/L ${q.name}（${q.formulaHTML}, 電離度 ${q.alphaStr}）</strong>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-left: auto;">
+              <strong>pH = ${q.ph}</strong>
+              ${status}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>
